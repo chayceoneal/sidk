@@ -1,0 +1,375 @@
+{
+  "capabilities": {
+    "files": {
+      "label": "Read and change files",
+      "plain": "Open, read, create or edit files in folders it has been given access to."
+    },
+    "commands": {
+      "label": "Run commands on this Mac",
+      "plain": "Start programs and terminal commands, the same way you could from the Terminal app."
+    },
+    "web": {
+      "label": "Browse the web",
+      "plain": "Search the internet or open web pages, sometimes inside your own signed-in browser."
+    },
+    "accounts": {
+      "label": "Use your connected online accounts",
+      "plain": "Work inside services such as email, chat, calendars or code hosting that you have connected to it."
+    },
+    "screen": {
+      "label": "See and control the screen",
+      "plain": "View what is on screen and click or type in other apps on your behalf."
+    },
+    "media": {
+      "label": "Use the camera or microphone",
+      "plain": "Capture video or audio from this Mac's camera or microphone."
+    },
+    "background": {
+      "label": "Work in the background",
+      "plain": "Keep running, or run on a schedule, without a chat window being open."
+    },
+    "local_ai": {
+      "label": "Run AI models on this Mac itself",
+      "plain": "The AI runs on this computer, so prompts do not have to leave it."
+    }
+  },
+
+  "tools": [
+    {
+      "id": "claude-desktop",
+      "name": "Claude (desktop app)",
+      "vendor": "Anthropic",
+      "kind": "AI assistant app",
+      "match": {
+        "apps": ["Claude.app"],
+        "process_contains": ["/Applications/Claude.app/"]
+      },
+      "what": "The app for chatting with Claude. Its Code and Cowork modes can also work on files, run commands and use connected services for you.",
+      "why": "It is how people talk to Claude and hand it tasks such as writing, research and coding.",
+      "can": [
+        {"id": "files", "note": "In folders you open or share with it."},
+        {"id": "commands", "note": "In Code mode, usually after asking you."},
+        {"id": "web", "note": "Web search and, if enabled, browser tools."},
+        {"id": "accounts", "note": "Only for services you connect."},
+        {"id": "background", "note": "Scheduled tasks, if you create any."}
+      ],
+      "control": "You choose which folders and connectors it can use, and the app asks for approval before many actions. Settings can change how often it asks.",
+      "manage": "Connectors and permissions can be reviewed inside the app's settings. To remove it, quit it and drag Claude.app to the Trash."
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "vendor": "Anthropic",
+      "kind": "AI coding assistant (command line)",
+      "match": {
+        "bins": ["claude"],
+        "dirs": ["~/.claude"],
+        "process_contains": ["/claude-code/"]
+      },
+      "what": "A coding assistant that works from a folder on this Mac. It is built into the Claude desktop app and can also run on its own in Terminal.",
+      "why": "It lets Claude read a project, make edits and run tests, instead of only talking about code.",
+      "can": [
+        {"id": "files", "note": "Works from the folder it is started in."},
+        {"id": "commands", "note": "By default it asks before running most commands."},
+        {"id": "web", "note": "Can fetch pages and search when allowed."},
+        {"id": "accounts", "note": "Only through connectors you set up."}
+      ],
+      "control": "Permission rules decide what it may do without asking. With no custom rules, it uses its default behavior of asking before edits and commands.",
+      "manage": "Rules live in ~/.claude/settings.json and per-project .claude folders. To see them live, run /permissions inside Claude Code."
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT (desktop app)",
+      "vendor": "OpenAI",
+      "kind": "AI assistant app",
+      "match": {"apps": ["ChatGPT.app"], "process_contains": ["/ChatGPT.app/"]},
+      "what": "OpenAI's chat assistant as a Mac app.",
+      "why": "A quick way to chat with ChatGPT, attach files, and optionally let it look at other apps.",
+      "can": [
+        {"id": "files", "note": "Files you attach."},
+        {"id": "web", "note": "Web search."},
+        {"id": "screen", "note": "Only if you turn on app/screen features."},
+        {"id": "media", "note": "Voice mode uses the microphone."}
+      ],
+      "control": "Features that reach beyond the chat window ask for macOS permission first.",
+      "manage": "Review it in the app's Settings and in System Settings > Privacy & Security."
+    },
+    {
+      "id": "codex",
+      "name": "OpenAI Codex CLI",
+      "vendor": "OpenAI",
+      "kind": "AI coding assistant (command line)",
+      "match": {"bins": ["codex"], "dirs": ["~/.codex"]},
+      "what": "A coding assistant that runs in Terminal and works on a project folder.",
+      "why": "It lets an AI model edit code and run commands in a project.",
+      "can": [
+        {"id": "files", "note": "In the folder it is run from."},
+        {"id": "commands", "note": "Subject to its approval settings."}
+      ],
+      "control": "Its approval mode (in ~/.codex/config.toml) sets how much it can do without asking.",
+      "manage": "Remove the codex program and the ~/.codex folder to uninstall."
+    },
+    {
+      "id": "gemini-cli",
+      "name": "Gemini CLI",
+      "vendor": "Google",
+      "kind": "AI coding assistant (command line)",
+      "match": {"bins": ["gemini"], "dirs": ["~/.gemini"]},
+      "what": "Google's AI assistant for Terminal.",
+      "why": "It lets Gemini answer questions about, and make changes to, a project.",
+      "can": [
+        {"id": "files", "note": "In the folder it is run from."},
+        {"id": "commands", "note": "Usually after asking."},
+        {"id": "web", "note": "Search and fetch."}
+      ],
+      "control": "It asks for confirmation on many actions; settings are in ~/.gemini.",
+      "manage": "Remove the gemini program and the ~/.gemini folder to uninstall."
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "vendor": "Open source",
+      "kind": "AI coding assistant (command line)",
+      "match": {"bins": ["aider"]},
+      "what": "An open-source assistant that edits code in a git project using the AI model you point it at.",
+      "why": "Pair-programming style code edits from Terminal.",
+      "can": [
+        {"id": "files", "note": "Files in the git project it is run in."},
+        {"id": "commands", "note": "Can run commands you approve."}
+      ],
+      "control": "It shows changes and records them as git commits you can undo.",
+      "manage": "Uninstall with the same tool you used to install it (pip or pipx)."
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "vendor": "Block (open source)",
+      "kind": "AI agent",
+      "match": {"apps": ["Goose.app"], "bins": ["goose"]},
+      "what": "An open-source AI agent that can work on files and run commands using extensions.",
+      "why": "Automating multi-step tasks on this Mac.",
+      "can": [
+        {"id": "files", "note": "Through its extensions."},
+        {"id": "commands", "note": "Through its extensions."}
+      ],
+      "control": "Extensions and approval settings are in the app.",
+      "manage": "Manage extensions in the app; remove the app to uninstall."
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor",
+      "vendor": "Anysphere",
+      "kind": "Code editor with built-in AI",
+      "match": {"apps": ["Cursor.app"], "dirs": ["~/.cursor"], "process_contains": ["/Cursor.app/"]},
+      "what": "A code editor with an AI assistant built in.",
+      "why": "Writing and editing code with AI suggestions and an agent mode.",
+      "can": [
+        {"id": "files", "note": "Files in the projects you open."},
+        {"id": "commands", "note": "Agent mode can run terminal commands, usually after asking."},
+        {"id": "accounts", "note": "Only through MCP connectors in ~/.cursor/mcp.json."}
+      ],
+      "control": "Agent actions show confirmation prompts unless you enable auto-run.",
+      "manage": "Settings > Features and Settings > MCP inside Cursor."
+    },
+    {
+      "id": "windsurf",
+      "name": "Windsurf",
+      "vendor": "Codeium / Cognition",
+      "kind": "Code editor with built-in AI",
+      "match": {"apps": ["Windsurf.app"], "dirs": ["~/.codeium"], "process_contains": ["/Windsurf.app/"]},
+      "what": "A code editor with an AI assistant built in.",
+      "why": "Writing and editing code with AI help.",
+      "can": [
+        {"id": "files", "note": "Files in the projects you open."},
+        {"id": "commands", "note": "Usually after asking."}
+      ],
+      "control": "Its AI panel asks before running commands unless configured otherwise.",
+      "manage": "Settings inside Windsurf; MCP config at ~/.codeium/windsurf/mcp_config.json."
+    },
+    {
+      "id": "vscode-ai",
+      "name": "AI extensions in VS Code",
+      "vendor": "Various",
+      "kind": "Editor add-ons",
+      "match": {
+        "extensions": ["github.copilot", "saoudrizwan.claude-dev", "continue.continue", "anthropic.claude-code", "rooveterinaryinc.roo-cline", "sourcegraph.cody-ai", "google.geminicodeassist"]
+      },
+      "what": "Add-ons that put an AI assistant inside Visual Studio Code.",
+      "why": "Code completion, chat about code, and in some cases agent-style edits.",
+      "can": [
+        {"id": "files", "note": "Files in the projects you open."},
+        {"id": "commands", "note": "Some extensions can run terminal commands, usually after asking."}
+      ],
+      "control": "Each extension has its own approval settings.",
+      "manage": "Open VS Code > Extensions, find the extension and choose Disable or Uninstall."
+    },
+    {
+      "id": "zed",
+      "name": "Zed",
+      "vendor": "Zed Industries",
+      "kind": "Code editor with built-in AI",
+      "match": {"apps": ["Zed.app"]},
+      "what": "A code editor with optional AI assistant features.",
+      "why": "Fast code editing; the AI features are optional.",
+      "can": [
+        {"id": "files", "note": "Files in the projects you open."},
+        {"id": "commands", "note": "Agent features can run commands when enabled."}
+      ],
+      "control": "AI features can be turned off entirely in Zed's settings.",
+      "manage": "Settings inside Zed."
+    },
+    {
+      "id": "warp",
+      "name": "Warp",
+      "vendor": "Warp",
+      "kind": "Terminal with built-in AI",
+      "match": {"apps": ["Warp.app"]},
+      "what": "A terminal app with an optional AI assistant.",
+      "why": "Running terminal commands, with AI help writing them.",
+      "can": [
+        {"id": "commands", "note": "AI features can suggest or run commands."}
+      ],
+      "control": "AI features can be turned off in Warp's settings.",
+      "manage": "Settings > AI inside Warp."
+    },
+    {
+      "id": "raycast",
+      "name": "Raycast",
+      "vendor": "Raycast",
+      "kind": "Launcher with optional AI features",
+      "match": {"apps": ["Raycast.app"]},
+      "what": "A keyboard launcher for the Mac. Some versions include AI chat and extensions.",
+      "why": "Quick app launching, clipboard history, and shortcuts.",
+      "can": [
+        {"id": "files", "note": "Searches files and can pass them to extensions."},
+        {"id": "accounts", "note": "Through extensions you install."}
+      ],
+      "control": "AI and extensions are optional and managed in Raycast settings.",
+      "manage": "Raycast Settings > Extensions and AI."
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity / Comet",
+      "vendor": "Perplexity",
+      "kind": "AI search assistant or AI browser",
+      "match": {"apps": ["Perplexity.app", "Comet.app"]},
+      "what": "An AI-powered search app, or a web browser with an AI assistant built in.",
+      "why": "Answering questions with sourced web results.",
+      "can": [
+        {"id": "web", "note": "Browses and summarizes pages."},
+        {"id": "accounts", "note": "An AI browser can act inside sites you are signed in to."}
+      ],
+      "control": "It acts inside its own window and browser profile.",
+      "manage": "Settings inside the app."
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "vendor": "Ollama (open source)",
+      "kind": "Local AI model runner",
+      "match": {"apps": ["Ollama.app"], "bins": ["ollama"], "dirs": ["~/.ollama"], "process_contains": ["/ollama"]},
+      "what": "Runs open AI models directly on this Mac and offers them to other apps through a local connection.",
+      "why": "Using AI without sending prompts to an online service.",
+      "can": [
+        {"id": "local_ai", "note": "Models and prompts stay on this Mac."},
+        {"id": "background", "note": "Often runs as a background service."}
+      ],
+      "control": "It only answers requests from programs that connect to it; it does not browse files by itself.",
+      "manage": "Quit it from the menu bar. Downloaded models are stored in ~/.ollama and can be deleted there."
+    },
+    {
+      "id": "lmstudio",
+      "name": "LM Studio",
+      "vendor": "LM Studio",
+      "kind": "Local AI model runner",
+      "match": {"apps": ["LM Studio.app"], "dirs": ["~/.lmstudio"]},
+      "what": "An app for downloading and chatting with AI models that run on this Mac.",
+      "why": "Using AI without sending prompts to an online service.",
+      "can": [
+        {"id": "local_ai", "note": "Models and prompts stay on this Mac."}
+      ],
+      "control": "It only works inside its own window unless you start its local server.",
+      "manage": "Downloaded models are stored under ~/.lmstudio and can be deleted there."
+    },
+    {
+      "id": "jan-msty",
+      "name": "Jan / Msty",
+      "vendor": "Various",
+      "kind": "Local AI chat apps",
+      "match": {"apps": ["Jan.app", "Msty.app"]},
+      "what": "Chat apps for AI models, either local or online.",
+      "why": "A private place to chat with AI models.",
+      "can": [
+        {"id": "local_ai", "note": "When using local models."}
+      ],
+      "control": "They work inside their own windows.",
+      "manage": "Settings inside the app."
+    }
+  ],
+
+  "connectors": {
+    "slack": {"name": "Slack", "what": "Search and read channels and messages, and, if allowed, post messages as you.", "why": "Lets the assistant find context from team conversations."},
+    "github": {"name": "GitHub", "what": "Read repositories, issues and pull requests, and, if allowed, create or comment on them.", "why": "Lets the assistant work with code hosted on GitHub."},
+    "linear": {"name": "Linear", "what": "Read and update issues and projects.", "why": "Lets the assistant look up or file engineering tasks."},
+    "asana": {"name": "Asana", "what": "Read and update tasks and projects.", "why": "Lets the assistant look up or manage work items."},
+    "atlassian": {"name": "Atlassian (Jira / Confluence)", "what": "Read and update Jira tickets and Confluence pages.", "why": "Lets the assistant find or draft tickets and documentation."},
+    "notion": {"name": "Notion", "what": "Search, read and edit pages and databases.", "why": "Lets the assistant use your notes and wikis."},
+    "pagerduty": {"name": "PagerDuty", "what": "Read incidents and on-call schedules.", "why": "Lets the assistant help with incident response."},
+    "datadog": {"name": "Datadog", "what": "Read monitoring data such as logs, metrics and alerts.", "why": "Lets the assistant investigate how systems are performing."},
+    "figma": {"name": "Figma", "what": "Read design files.", "why": "Lets the assistant turn designs into code or review them."},
+    "intercom": {"name": "Intercom", "what": "Read customer conversations and help-center content.", "why": "Lets the assistant draft replies or summarize support themes."},
+    "googlecalendar": {"name": "Google Calendar", "what": "Read your events and, if allowed, create or change them.", "why": "Lets the assistant plan around your schedule."},
+    "gmail": {"name": "Gmail", "what": "Search and read email and create drafts; sending requires your approval in this app.", "why": "Lets the assistant summarize mail or draft replies."},
+    "googledrive": {"name": "Google Drive", "what": "Search and read files in your Drive.", "why": "Lets the assistant use your documents."},
+    "sentry": {"name": "Sentry", "what": "Read error reports.", "why": "Lets the assistant help debug problems."},
+    "stripe": {"name": "Stripe", "what": "Read payment data and, if allowed, make changes.", "why": "Lets the assistant help with billing questions."},
+    "hubspot": {"name": "HubSpot", "what": "Read CRM records such as contacts and deals.", "why": "Lets the assistant look up customer information."},
+    "salesforce": {"name": "Salesforce", "what": "Read CRM records.", "why": "Lets the assistant look up customer information."},
+    "zapier": {"name": "Zapier", "what": "Trigger automations that connect many other apps.", "why": "Lets the assistant start workflows you have built."},
+    "playwright": {"name": "Playwright (browser automation)", "what": "Open and control a web browser.", "why": "Lets the assistant test or operate websites."},
+    "puppeteer": {"name": "Puppeteer (browser automation)", "what": "Open and control a web browser.", "why": "Lets the assistant test or operate websites."},
+    "filesystem": {"name": "Filesystem", "what": "Read and write files in the folders it is pointed at.", "why": "Gives an assistant file access in a specific folder."},
+    "postgres": {"name": "Postgres database", "what": "Query a database.", "why": "Lets the assistant answer questions from your data."},
+    "context7": {"name": "Context7 (documentation)", "what": "Look up up-to-date library documentation.", "why": "Gives the assistant current docs while coding."}
+  },
+
+  "privacy_services": {
+    "Camera": {"label": "Camera", "plain": "Can capture video from the camera.", "cap": "media"},
+    "Microphone": {"label": "Microphone", "plain": "Can record audio.", "cap": "media"},
+    "ScreenCapture": {"label": "Screen and system audio recording", "plain": "Can see what is on screen.", "cap": "screen"},
+    "Accessibility": {"label": "Accessibility (control the Mac)", "plain": "Can click, type and read interface elements in other apps.", "cap": "screen"},
+    "ListenEvent": {"label": "Input monitoring", "plain": "Can observe keyboard and mouse input.", "cap": "screen"},
+    "PostEvent": {"label": "Send keystrokes", "plain": "Can send keyboard and mouse input to other apps.", "cap": "screen"},
+    "AppleEvents": {"label": "Automation of other apps", "plain": "Can send commands to other apps (for example Finder or Mail).", "cap": "commands"},
+    "SystemPolicyAllFiles": {"label": "Full Disk Access", "plain": "Can read files across the whole Mac, including protected areas.", "cap": "files"},
+    "SystemPolicyDocumentsFolder": {"label": "Documents folder", "plain": "Can read the Documents folder.", "cap": "files"},
+    "SystemPolicyDesktopFolder": {"label": "Desktop folder", "plain": "Can read the Desktop folder.", "cap": "files"},
+    "SystemPolicyDownloadsFolder": {"label": "Downloads folder", "plain": "Can read the Downloads folder.", "cap": "files"},
+    "SystemPolicyRemovableVolumes": {"label": "Removable drives", "plain": "Can read USB and external drives.", "cap": "files"},
+    "SystemPolicyNetworkVolumes": {"label": "Network drives", "plain": "Can read shared network drives.", "cap": "files"},
+    "SystemPolicyAppBundles": {"label": "Modify other apps", "plain": "Can change other installed apps.", "cap": "files"},
+    "AddressBook": {"label": "Contacts", "plain": "Can read your contacts.", "cap": "accounts"},
+    "Calendar": {"label": "Calendar", "plain": "Can read your calendar.", "cap": "accounts"},
+    "Reminders": {"label": "Reminders", "plain": "Can read your reminders.", "cap": "accounts"},
+    "Photos": {"label": "Photos", "plain": "Can read your photo library.", "cap": "files"},
+    "SpeechRecognition": {"label": "Speech recognition", "plain": "Can transcribe speech.", "cap": "media"}
+  },
+
+  "background_keywords": [
+    "anthropic", "claude", "openai", "chatgpt", "cursor", "codeium", "windsurf",
+    "ollama", "lmstudio", "copilot", "raycast", "perplexity", "gemini", "jan.ai", "msty"
+  ],
+
+  "credential_locations": [
+    {"path": "~/.ssh", "label": "SSH keys", "plain": "Keys used to sign in to servers and code hosts."},
+    {"path": "~/.aws", "label": "Amazon Web Services credentials", "plain": "Access to AWS cloud accounts."},
+    {"path": "~/.config/gcloud", "label": "Google Cloud credentials", "plain": "Access to Google Cloud accounts."},
+    {"path": "~/.azure", "label": "Microsoft Azure credentials", "plain": "Access to Azure cloud accounts."},
+    {"path": "~/.kube", "label": "Kubernetes credentials", "plain": "Access to server clusters."},
+    {"path": "~/.docker/config.json", "label": "Docker login", "plain": "Access to container registries."},
+    {"path": "~/.npmrc", "label": "npm settings", "plain": "May contain a login token for the npm package registry."},
+    {"path": "~/.netrc", "label": "Saved logins (netrc)", "plain": "May contain usernames and passwords for command-line tools."},
+    {"path": "~/.config/gh", "label": "GitHub command-line login", "plain": "Access to GitHub as you."},
+    {"path": "~/.gnupg", "label": "GPG keys", "plain": "Keys for signing and encrypting."}
+  ]
+}
