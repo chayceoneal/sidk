@@ -1,4 +1,4 @@
-# AI Access Report
+# Sidk
 
 A plain-English inventory of the AI tools on a Mac: what is installed, what each tool can do, and why people typically have it. It is meant to make things visible, not to raise alarms.
 
@@ -6,12 +6,12 @@ The scan only reads. It changes nothing, installs nothing and sends nothing off 
 
 ## Run it
 
-**Non-technical:** double-click `Run AI Access Report.command`. If macOS blocks it the first time, right-click it, choose **Open**, then **Open** again. The report opens in your browser and is saved to your Desktop as an `.html` file (plus a `.json` copy).
+**Non-technical:** double-click `Run Sidk.command`. If macOS blocks it the first time, right-click it, choose **Open**, then **Open** again. The report opens in your browser and is saved to your Desktop as an `.html` file (plus a `.json` copy).
 
 **Terminal:**
 
 ```bash
-python3 ai_access_report.py
+python3 sidk.py
 ```
 
 Options: `--out DIR` (where to save), `--no-open`, `--yes` (skip the Press Return prompt).

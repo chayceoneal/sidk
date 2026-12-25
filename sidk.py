@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""AI Access Report: a plain-English inventory of the AI tools on this Mac.
+"""Sidk: a plain-English inventory of the AI tools on this Mac.
 
 Lists which AI tools are installed, what each one can do, and why people
 typically have it. Read-only: nothing is changed and nothing leaves this Mac.
 Secrets are never printed; only their presence or names are reported.
 
 Usage:
-    python3 ai_access_report.py            # writes an HTML + JSON report, opens the HTML
-    python3 ai_access_report.py --no-open  # don't open the report afterwards
-    python3 ai_access_report.py --out DIR  # choose where the report is saved
+    python3 sidk.py            # writes an HTML + JSON report, opens the HTML
+    python3 sidk.py --no-open  # don't open the report afterwards
+    python3 sidk.py --out DIR  # choose where the report is saved
 """
 import argparse
 import datetime
@@ -343,14 +343,16 @@ def privacy_grants(catalog, tools):
             service = service.replace("kTCCService", "")
             for bid, tool_name in wanted.items():
                 if client == bid or client.startswith(bid + "."):
-                    meta = catalog["privacy_services"].get(service, {"label": service, "plain": "A macOS permission not described here.", "cap": None})
-                    rows.append({"tool": tool_name, "label": meta["label"], "plain": meta["plain"], "cap": meta.get("cap")})
+                    meta = catalog["privacy_services"].get(service, {"label": service, "plain": "A macOS permission not described here.", "cap": None, "risk": "low"})
+                    rows.append({"tool": tool_name, "label": meta["label"], "plain": meta["plain"], "cap": meta.get("cap"), "risk": meta.get("risk", "low")})
     seen, unique = set(), []
     for r in rows:
         k = (r["tool"], r["label"])
         if k not in seen:
             seen.add(k)
             unique.append(r)
+    risk_order = {"high": 0, "medium": 1, "low": 2}
+    unique.sort(key=lambda r: (risk_order.get(r["risk"], 2), r["tool"], r["label"]))
     return {"readable": readable, "rows": unique}
 
 
@@ -368,6 +370,14 @@ def background_items(catalog):
                 pass
             if any(k in (label + os.path.basename(path)).lower() for k in keywords):
                 matched.append({"label": label, "path": path})
+
+    cron = run(["crontab", "-l"])
+    if cron and "no crontab" not in cron.lower():
+        for line in cron.splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and any(k in line.lower() for k in keywords):
+                total += 1
+                matched.append({"label": "Scheduled job (cron)", "path": line})
     return {"matched": matched, "total": total}
 
 
@@ -383,6 +393,30 @@ def listening_servers(tools):
         address = parts[8]
         local_only = address.startswith("127.0.0.1") or address.startswith("[::1]") or address.startswith("localhost")
         rows.append({"tool": pid_to_tool[int(parts[1])], "address": address, "local_only": local_only})
+    return rows
+
+
+def outbound_connections(tools):
+    """A one-shot snapshot of established outbound connections from running AI tools.
+    Not real-time monitoring, just what lsof sees right now."""
+    pid_to_tool = {pid: t["name"] for t in tools for pid in t["pids"]}
+    rows, seen = [], set()
+    if not pid_to_tool:
+        return rows
+    for line in run(["lsof", "-iTCP", "-sTCP:ESTABLISHED", "-nP"]).splitlines()[1:]:
+        parts = line.split()
+        if len(parts) < 9 or not parts[1].isdigit() or int(parts[1]) not in pid_to_tool:
+            continue
+        address = parts[8]
+        if "->" not in address:
+            continue
+        remote = address.split("->", 1)[1]
+        tool = pid_to_tool[int(parts[1])]
+        key = (tool, remote)
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append({"tool": tool, "remote": remote})
     return rows
 
 
@@ -461,8 +495,8 @@ def build_capability_view(catalog, tools):
 # ---------------------------------------------------------------- HTML
 
 CSS = """
-:root{--bg:#f7f6f3;--card:#fff;--ink:#1f2328;--muted:#5d6670;--line:#e3e1db;--accent:#2f5d8a;--chip:#eef3f8;--ok:#2e6b4f;--okbg:#e6f2ec;--info:#44566b;--infobg:#eceff3}
-@media (prefers-color-scheme:dark){:root{--bg:#16191d;--card:#1e2227;--ink:#e8e9ea;--muted:#a3abb4;--line:#31373e;--accent:#8fb6dd;--chip:#26303b;--ok:#8cc9a9;--okbg:#1f3329;--info:#b4c0cd;--infobg:#2a3038}}
+:root{--bg:#f7f6f3;--card:#fff;--ink:#1f2328;--muted:#5d6670;--line:#e3e1db;--accent:#2f5d8a;--chip:#eef3f8;--ok:#2e6b4f;--okbg:#e6f2ec;--info:#44566b;--infobg:#eceff3;--warn:#8a5a1f;--warnbg:#f5e9d8;--bad:#9a3a36;--badbg:#f6e2e0}
+@media (prefers-color-scheme:dark){:root{--bg:#16191d;--card:#1e2227;--ink:#e8e9ea;--muted:#a3abb4;--line:#31373e;--accent:#8fb6dd;--chip:#26303b;--ok:#8cc9a9;--okbg:#1f3329;--info:#b4c0cd;--infobg:#2a3038;--warn:#e0b67e;--warnbg:#3a2f1e;--bad:#e2918d;--badbg:#3a2220}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
 main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
@@ -476,6 +510,9 @@ h1{font-size:28px;margin:0 0 4px}h2{font-size:21px;margin:40px 0 4px}h3{font-siz
 .sub{color:var(--muted);font-size:14px}
 .badge{font-size:13px;padding:2px 10px;border-radius:999px;background:var(--infobg);color:var(--info);white-space:nowrap}
 .badge.running{background:var(--okbg);color:var(--ok)}
+.badge.risk-high{background:var(--badbg);color:var(--bad)}
+.badge.risk-medium{background:var(--warnbg);color:var(--warn)}
+.badge.risk-low{background:var(--infobg);color:var(--info)}
 dl{margin:12px 0 0}dt{font-weight:600;font-size:14px;color:var(--muted);margin-top:10px}dd{margin:2px 0 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;padding:0;list-style:none}
 .chips li{background:var(--chip);color:var(--accent);padding:2px 10px;border-radius:999px;font-size:14px}
@@ -527,8 +564,8 @@ def render_report(data):
     tools, connectors = data["tools"], data["connectors"]
     parts = ['<!doctype html><html lang="en"><head><meta charset="utf-8">'
              '<meta name="viewport" content="width=device-width,initial-scale=1">'
-             '<title>AI Access Report</title><style>%s</style></head><body><main>' % CSS]
-    parts.append("<h1>AI Access Report</h1>")
+             '<title>Sidk</title><style>%s</style></head><body><main>' % CSS]
+    parts.append("<h1>Sidk</h1>")
     parts.append('<p class="lede">An inventory of the AI tools on this Mac, what each can do, and why people typically have them. '
                  'Scanned %s on %s.</p>' % (esc(data["generated"]), esc(data["system"])))
     parts.append('<div class="note">This is a list, not a warning. Having an item here is normal; the goal is to make it visible. '
@@ -595,8 +632,9 @@ def render_report(data):
                      "To include it: open System Settings &gt; Privacy &amp; Security &gt; Full Disk Access, switch on Terminal, then run the report again. "
                      "You can also check by hand in System Settings &gt; Privacy &amp; Security.</div>")
     elif grants["rows"]:
-        parts.append("<p class='section-intro'>Permissions you have granted to AI tools through macOS.</p><table><tr><th>Tool</th><th>Permission</th><th>What it allows</th></tr>%s</table>" % "".join(
-            "<tr><td>%s</td><td>%s</td><td>%s</td></tr>" % (esc(r["tool"]), esc(r["label"]), esc(r["plain"])) for r in grants["rows"]))
+        parts.append("<p class='section-intro'>Permissions you have granted to AI tools through macOS, riskiest first.</p><table><tr><th>Tool</th><th>Permission</th><th>Risk</th><th>What it allows</th></tr>%s</table>" % "".join(
+            "<tr><td>%s</td><td>%s</td><td><span class='badge risk-%s'>%s</span></td><td>%s</td></tr>" % (
+                esc(r["tool"]), esc(r["label"]), esc(r["risk"]), esc(r["risk"].capitalize()), esc(r["plain"])) for r in grants["rows"]))
     else:
         parts.append("<p>No macOS privacy permissions have been granted to the AI tools found.</p>")
 
@@ -611,6 +649,9 @@ def render_report(data):
         parts.append("<p class='section-intro'>Local connections opened by running AI tools:</p><ul class='plain'>%s</ul>" % "".join(
             "<li>%s on %s — %s</li>" % (esc(r["tool"]), esc(r["address"]),
                                        "reachable only from this Mac" if r["local_only"] else "reachable from other devices on your network") for r in data["listening"]))
+    if data["outbound"]:
+        parts.append("<p class='section-intro'>Internet connections open right now from running AI tools (a snapshot, not ongoing monitoring):</p><ul class='plain'>%s</ul>" % "".join(
+            "<li>%s &rarr; %s</li>" % (esc(r["tool"]), esc(r["remote"])) for r in data["outbound"]))
 
     cred = data["credentials"]
     parts.append("<h2>Sign-ins and keys stored on this Mac</h2><p class='section-intro'>Programs you run, including AI tools, generally can reach what you can reach. These are the places where sign-in material lives on this Mac. Only whether they exist is reported, never their contents.</p>")
@@ -629,15 +670,15 @@ def render_report(data):
 
     parts.append("<details><summary>Technical details</summary><p class='small'>Environment variable names visible to programs started from a terminal (values are never shown):</p>"
                  "<p class='small'>%s</p></details>" % (esc(", ".join(data["env_names"])) or "none"))
-    parts.append("<footer>Generated by ai_access_report.py. Re-run it any time; a JSON copy of this report is saved next to it so you can compare over time.</footer></main></body></html>")
+    parts.append("<footer>Generated by sidk.py. Re-run it any time; a JSON copy of this report is saved next to it so you can compare over time.</footer></main></body></html>")
     return "".join(parts)
 
 
 # ---------------------------------------------------------------- main
 
 INTRO = """
-AI Access Report
-================
+Sidk
+====
 This will look at this Mac and write a plain-English list of:
   - which AI tools are installed,
   - what each one can do, and
@@ -693,6 +734,7 @@ def main():
         "grants": grants,
         "background": background_items(catalog),
         "listening": listening_servers(tools),
+        "outbound": outbound_connections(tools),
         "credentials": credential_stores(catalog),
         "env_names": environment_names(),
     }
@@ -700,8 +742,8 @@ def main():
     out_dir = expand(args.out) if args.out else (os.path.join(HOME, "Desktop") if os.path.isdir(os.path.join(HOME, "Desktop")) else HOME)
     os.makedirs(out_dir, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
-    html_path = os.path.join(out_dir, "ai-access-report-%s.html" % stamp)
-    json_path = os.path.join(out_dir, "ai-access-report-%s.json" % stamp)
+    html_path = os.path.join(out_dir, "sidk-report-%s.html" % stamp)
+    json_path = os.path.join(out_dir, "sidk-report-%s.json" % stamp)
     with open(html_path, "w", encoding="utf-8") as fh:
         fh.write(render_report(data))
     with open(json_path, "w", encoding="utf-8") as fh:
